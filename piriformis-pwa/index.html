@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6b5e4e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="康复训练">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>梨状肌康复课表</title>
+<style>
+  :root {
+    --bg: #f5f0eb;
+    --card: #fffcf8;
+    --card2: #fdf6ee;
+    --border: #e8ddd2;
+    --text: #2c2520;
+    --text2: #7a6a5e;
+    --text3: #a89585;
+    --accent: #6b5e4e;
+    --accent2: #9c7e64;
+    --green: #4a7c59;
+    --green-bg: #e8f5ec;
+    --green-border: #b8dcc4;
+    --amber: #8a6820;
+    --amber-bg: #fdf3d8;
+    --amber-border: #e8cc80;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* Header */
+  .header {
+    background: var(--accent);
+    color: #fffcf8;
+    padding: 52px 20px 20px;
+    padding-top: calc(52px + env(safe-area-inset-top));
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-title { font-size: 20px; font-weight: 600; letter-spacing: 0.02em; }
+  .header-sub { font-size: 13px; opacity: 0.75; margin-top: 3px; }
+  .header-row { display: flex; justify-content: space-between; align-items: flex-end; }
+  .notify-btn {
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: #fffcf8;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .notify-btn.on { background: rgba(255,255,255,0.28); }
+  .notify-dot { width: 7px; height: 7px; border-radius: 50%; background: #7ddc9a; }
+  .notify-dot.off { background: rgba(255,255,255,0.4); }
+
+  /* Tab bar */
+  .tabs {
+    display: flex;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: calc(92px + env(safe-area-inset-top));
+    z-index: 99;
+  }
+  .tab {
+    flex: 1;
+    padding: 12px 8px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--text2);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+
+  /* Content */
+  .content { padding: 16px; max-width: 480px; margin: 0 auto; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* Progress bar */
+  .progress-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .progress-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .progress-label span:first-child { font-size: 13px; color: var(--text2); }
+  .progress-label span:last-child { font-size: 14px; font-weight: 600; color: var(--accent); }
+  .progress-bar-bg {
+    height: 8px; border-radius: 4px;
+    background: var(--border);
+  }
+  .progress-bar-fill {
+    height: 8px; border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    transition: width 0.4s ease;
+  }
+
+  /* Next up */
+  .next-card {
+    background: var(--amber-bg);
+    border: 1px solid var(--amber-border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .next-icon { font-size: 22px; }
+  .next-label { font-size: 11px; color: var(--amber); font-weight: 500; letter-spacing: 0.05em; }
+  .next-name { font-size: 15px; font-weight: 600; color: var(--text); margin-top: 2px; }
+  .next-time { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+  /* Task item */
+  .task-group { margin-bottom: 12px; }
+  .task-group-label {
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.06em;
+    font-weight: 500;
+    padding: 0 4px;
+    margin-bottom: 6px;
+  }
+  .task-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 14px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .task-item:active { transform: scale(0.98); }
+  .task-item.done {
+    background: var(--green-bg);
+    border-color: var(--green-border);
+  }
+  .task-check {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+    transition: all 0.2s;
+    font-size: 13px;
+  }
+  .task-item.done .task-check {
+    background: var(--green);
+    border-color: var(--green);
+    color: white;
+  }
+  .task-body { flex: 1; min-width: 0; }
+  .task-name { font-size: 15px; font-weight: 500; color: var(--text); }
+  .task-item.done .task-name { color: var(--green); }
+  .task-meta { font-size: 12px; color: var(--text2); margin-top: 4px; line-height: 1.5; }
+  .task-tip {
+    font-size: 12px; color: var(--text3);
+    border-top: 1px solid var(--border);
+    margin-top: 10px; padding-top: 10px;
+    line-height: 1.6;
+    display: none;
+  }
+  .task-item.expanded .task-tip { display: block; }
+  .task-time-badge {
+    font-size: 11px;
+    background: var(--bg);
+    color: var(--text2);
+    border-radius: 10px;
+    padding: 2px 8px;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    margin-top: 2px;
+  }
+  .task-item.done .task-time-badge {
+    background: var(--green-bg);
+    border-color: var(--green-border);
+    color: var(--green);
+  }
+
+  /* Phase card */
+  .phase-card {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .phase-title { font-size: 14px; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+  .phase-sub { font-size: 12px; color: var(--text2); line-height: 1.6; }
+
+  /* Notes */
+  .note-card {
+    background: var(--amber-bg);
+    border: 1px solid var(--amber-border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 8px;
+  }
+  .note-card li { font-size: 13px; color: var(--text); line-height: 2; margin-left: 16px; }
+
+  /* Reset btn */
+  .reset-btn {
+    width: 100%;
+    margin-top: 16px;
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    border: 1px dashed var(--border);
+    background: transparent;
+    color: var(--text3);
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  /* Notification permission banner */
+  .banner {
+    background: #fff8e6;
+    border: 1px solid #f0d080;
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    color: #6a5010;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .banner-btn {
+    margin-left: auto;
+    background: #6b5e4e;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-row">
+    <div>
+      <div class="header-title">梨状肌康复课表</div>
+      <div class="header-sub" id="date-label">今天 · 加载中...</div>
+    </div>
+    <button class="notify-btn" id="notify-toggle" onclick="toggleNotify()">
+      <span class="notify-dot off" id="notify-dot"></span>
+      <span id="notify-label">开启提醒</span>
+    </button>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('work')">⏰ 上班期间</div>
+  <div class="tab" onclick="switchTab('evening')">🌙 下班后</div>
+  <div class="tab" onclick="switchTab('guide')">📋 说明</div>
+</div>
+
+<div class="content">
+
+  <!-- 通知横幅 -->
+  <div class="banner" id="perm-banner" style="display:none">
+    <span>🔔 开启通知后，整点到来时会自动提醒该做哪个动作</span>
+    <button class="banner-btn" onclick="requestNotify()">允许通知</button>
+  </div>
+
+  <!-- === 上班期间 === -->
+  <div class="section active" id="section-work">
+    <div class="progress-card">
+      <div class="progress-label">
+        <span>今日进度（上班）</span>
+        <span id="work-progress-text">0 / 7</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="work-progress-bar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div id="next-work"></div>
+
+    <div class="task-group">
+      <div class="task-group-label">上午</div>
+      <div class="task-item" id="w0" onclick="toggleTask('work',0)">
+        <div class="task-check">✓</div>
+        <div class="task-body">
+          <div class="task-name">臀肌等长收缩</div>
+          <div class="task-meta">20 次 · 夹紧臀部保持 5-10 秒后放松</div>
+          <div class="task-tip">坐着做，无需离开工位。全程保持正常呼吸，不要憋气。</div>
+        </div>
+        <div class="task-time-badge">第1小时</div>
+      </div>
+      <div class="task-item" id="w1" onclick="toggleTask('work',1)">
+        <div class="task-check">✓</div>
+        <div class="task-body">
+          <div class="task-name">坐姿抬腿</div>
+          <div class="task-meta">左右各 20 次 · 单腿伸直抬至与地面平行，保持 5 秒</div>
+          <div class="task-tip">坐着做。背部挺直，抬腿时大腿发力，不要晃动身体。</div>
+        </div>
+        <div class="task-time-badge">第2小时</div>
+      </div>
+      <div class="task-item" id="w2" onclick="toggleTask('work',2)">
+        <div class="task-check">✓</div>
+        <div class="task-body">
+          <div class="task-name">靠墙静蹲</div>
+          <div class="task-meta">2 组 × 30-60 秒 · 背靠墙，大腿平行地面</div>
+          <div class="task-tip">需要离开工位。膝盖不超过脚尖，脚尖可微微外八。感到大腿燃烧感正常。</div>
+        </div>
+        <div class="task-time-badge">第3小时</div>
+      </div>
+    </div>
+
+    <div class="task-group">
+      <div class="task-group-label">午休后</div>
+      <div class="task-item" id="w3" onclick="toggleTask('work',3)">
+        <div class="task-check">✓</div>
+        <div class="task-body">
+          <div class="task-name">单腿后抬</div>
+          <div class="task-meta">每侧 20 次 · 单腿向后伸直，顶部保持 2 秒</div>
+          <div class="task-tip">扶椅背或墙壁站立。向后抬腿时保持骨盆不歪，核心微收。</div>
+        </div>
+        <div class="task-time-badge">午休后</div>
+      </div>
+    </div>
+
+    <div class="task-group">
+      <div class="task-group-label">下午</div>
+      <div class="task-item" id="w4" onclick="toggleTask('work',4)">
+        <div class="task-check">✓</div>
+        <div class="task-body">
+          <div class="task-name">臀肌等长收缩</div>
+          <div class="task-meta">20 次 · 坐着做</div>
+          <div class="task-tip">与上午第1小时动作相同，下午再做一轮。</div>
+        </div>
+        <div class="task-time-badge">下午第1小时</div>
+      </div>
+      <div class="task-item" id="w5" onclick="toggleTask('work',5)">
+        <div class="task-check">✓</div>
+        <div class="task-body">
+          <div class="task-name">坐姿抬腿</div>
+          <div class="task-meta">左右各 20 次 · 坐着做</div>
+          <div class="task-tip">与上午第2小时动作相同，下午再做一轮。</div>
+        </div>
+        <div class="task-time-badge">下午第2小时</div>
+      </div>
+      <div class="task-item" id="w6" onclick="toggleTask('work',6)">
+        <div class="task-check">✓</div>
+        <div class="task-body">
+          <div class="task-name">坐姿梨状肌拉伸</div>
+          <div class="task-meta">每侧 2 组 × 30 秒 · 脚踝搭对侧膝盖，身体前倾</div>
+          <div class="task-tip">感受臀部深处的拉伸即可，不要硬撑到疼。症状重的一侧可多停留一组。</div>
+        </div>
+        <div class="task-time-badge">下班前</div>
+      </div>
+    </div>
+
+    <button class="reset-btn" onclick="resetSection('work')">重置今日上班记录</button>
+  </div>
+
+  <!-- === 下班后 === -->
+  <div class="section" id="section-evening">
+    <div class="progress-card">
+      <div class="progress-label">
+        <span>今日进度（下班后）</span>
+        <span id="eve-progress-text">0 / 4</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="eve-progress-bar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="task-group">
+      <div class="task-group-label">第一阶段 · 拉伸放松（约 10 分钟）</div>
+      <div class="task-item" id="e0" onclick="toggleTask('eve',0)">
+        <div class="task-check">✓</div>
+        <div class="task-body">
+          <div class="task-name">仰卧鸽子式</div>
+          <div class="task-meta">每侧 3 组 × 30 秒</div>
+          <div class="task-tip">仰卧，脚踝搭对侧大腿，双手抱后侧大腿往胸口拉。感受臀部深处拉伸，不痛为度。</div>
+        </div>
+      </div>
+      <div class="task-item" id="e1" onclick="toggleTask('eve',1)">
+        <div class="task-check">✓</div>
+        <div class="task-body">
+          <div class="task-name">仰卧交叉拉伸</div>
+          <div class="task-meta">每侧 2 组 × 30 秒</div>
+          <div class="task-tip">患腿膝盖倒向对侧，对侧手轻压膝盖，头转向同侧。保持呼吸放松，不要强压。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="task-group">
+      <div class="task-group-label">第二阶段 · 臀肌激活（约 10 分钟）</div>
+      <div class="task-item" id="e2" onclick="toggleTask('eve',2)">
+        <div class="task-check">✓</div>
+        <div class="task-body">
+          <div class="task-name">标准臀桥</div>
+          <div class="task-meta">3 组 × 20 次 · 平躺屈膝，臀部发力向上顶，顶部夹紧 2 秒</div>
+          <div class="task-tip">重点感受臀大肌收缩，不是腰部用力。顶部停留时深呼气可增强效果。</div>
+        </div>
+      </div>
+      <div class="task-item" id="e3" onclick="toggleTask('eve',3)">
+        <div class="task-check">✓</div>
+        <div class="task-body">
+          <div class="task-name">单腿臀桥（进阶）</div>
+          <div class="task-meta">每侧 2 组 × 10 次 · 症状改善后再加入</div>
+          <div class="task-tip">一腿伸直，单腿发力撑起臀部。骨盆保持水平，不要歪斜。第 3-4 周强化期加入。</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="reset-btn" onclick="resetSection('eve')">重置今日晚间记录</button>
+  </div>
+
+  <!-- === 说明 === -->
+  <div class="section" id="section-guide">
+    <div class="phase-card">
+      <div class="phase-title">第 1-2 周 · 适应期</div>
+      <div class="phase-sub">以拉伸为主，臀肌激活量减半，感受动作而非追求次数。</div>
+    </div>
+    <div class="phase-card">
+      <div class="phase-title">第 3-4 周 · 强化期</div>
+      <div class="phase-sub">按完整课表执行，加入单腿臀桥进阶动作。</div>
+    </div>
+    <div class="phase-card">
+      <div class="phase-title">第 4 周后 · 评估期</div>
+      <div class="phase-sub">评估症状改善情况，若无明显改善建议就诊复健科做物理治疗。</div>
+    </div>
+
+    <div class="note-card">
+      <ul>
+        <li>有拉伸感即可，不要硬撑到痛</li>
+        <li>急性发作期（剧烈疼痛时）暂停拉伸，缓解后恢复</li>
+        <li>拉伸在前，激活在后，顺序不要颠倒</li>
+        <li>两条腿都做，症状重的一侧可多做一组</li>
+        <li>点击每个动作可展开详细要点</li>
+      </ul>
+    </div>
+
+    <div class="phase-card" style="margin-top:16px">
+      <div class="phase-title">📱 提醒说明</div>
+      <div class="phase-sub">
+        上班期间整点提醒对应动作；下班后无固定时间提醒，每晚 20:00 触发一次提醒。<br>
+        提醒需要在浏览器设置中允许通知权限，且需将网页添加到主屏幕（PWA 模式）后效果最佳。<br><br>
+        iOS Safari：分享 → 添加到主屏幕<br>
+        Android Chrome：菜单 → 添加到主屏幕
+      </div>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<script>
+// ===== 数据定义 =====
+const WORK_TASKS = [
+  { name: '臀肌等长收缩', hour: 9 },
+  { name: '坐姿抬腿', hour: 10 },
+  { name: '靠墙静蹲', hour: 11 },
+  { name: '单腿后抬', hour: 13 },
+  { name: '臀肌等长收缩', hour: 14 },
+  { name: '坐姿抬腿', hour: 15 },
+  { name: '坐姿梨状肌拉伸', hour: 17 },
+];
+const EVE_TASKS = [
+  { name: '仰卧鸽子式' },
+  { name: '仰卧交叉拉伸' },
+  { name: '标准臀桥' },
+  { name: '单腿臀桥（进阶）' },
+];
+
+// ===== 状态管理 =====
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+}
+
+function getState() {
+  const key = todayKey();
+  const raw = localStorage.getItem('rehab_' + key);
+  if (raw) return JSON.parse(raw);
+  return { work: Array(7).fill(false), eve: Array(4).fill(false) };
+}
+
+function saveState(s) {
+  localStorage.setItem('rehab_' + todayKey(), JSON.stringify(s));
+}
+
+let state = getState();
+
+function toggleTask(section, idx) {
+  const el = document.getElementById((section === 'work' ? 'w' : 'e') + idx);
+  const isExpanded = el.classList.contains('expanded');
+
+  if (isExpanded) {
+    el.classList.remove('expanded');
+  } else {
+    el.classList.add('expanded');
+    return;
+  }
+
+  // 第二次点击（已展开状态再点）切换完成
+  state[section][idx] = !state[section][idx];
+  saveState(state);
+  render();
+}
+
+// 长按切换完成状态
+function setupLongPress() {
+  document.querySelectorAll('.task-item').forEach((el, idx) => {
+    let timer;
+    el.addEventListener('pointerdown', () => {
+      timer = setTimeout(() => {
+        el.classList.remove('expanded');
+        const isWork = el.id.startsWith('w');
+        const i = parseInt(el.id.slice(1));
+        const sec = isWork ? 'work' : 'eve';
+        state[sec][i] = !state[sec][i];
+        saveState(state);
+        render();
+        if (navigator.vibrate) navigator.vibrate(30);
+      }, 500);
+    });
+    el.addEventListener('pointerup', () => clearTimeout(timer));
+    el.addEventListener('pointerleave', () => clearTimeout(timer));
+  });
+}
+
+function resetSection(sec) {
+  if (!confirm('确认重置？')) return;
+  state[sec] = Array(sec === 'work' ? 7 : 4).fill(false);
+  saveState(state);
+  render();
+}
+
+// ===== 渲染 =====
+function render() {
+  // 上班进度
+  const wDone = state.work.filter(Boolean).length;
+  document.getElementById('work-progress-text').textContent = `${wDone} / 7`;
+  document.getElementById('work-progress-bar').style.width = `${(wDone/7)*100}%`;
+
+  // 晚间进度
+  const eDone = state.eve.filter(Boolean).length;
+  document.getElementById('eve-progress-text').textContent = `${eDone} / 4`;
+  document.getElementById('eve-progress-bar').style.width = `${(eDone/4)*100}%`;
+
+  // 任务完成状态
+  state.work.forEach((done, i) => {
+    const el = document.getElementById('w' + i);
+    if (done) el.classList.add('done'); else el.classList.remove('done');
+  });
+  state.eve.forEach((done, i) => {
+    const el = document.getElementById('e' + i);
+    if (done) el.classList.add('done'); else el.classList.remove('done');
+  });
+
+  // 下一个任务提示
+  renderNextWork();
+}
+
+function renderNextWork() {
+  const now = new Date();
+  const h = now.getHours();
+  const nextEl = document.getElementById('next-work');
+
+  const next = WORK_TASKS.find((t, i) => !state.work[i] && t.hour >= h);
+  if (!next) {
+    nextEl.innerHTML = wDone === 7
+      ? `<div class="next-card" style="border-color:var(--green-border);background:var(--green-bg)">
+          <div class="next-icon">🎉</div>
+          <div><div class="next-label" style="color:var(--green)">今日完成</div>
+          <div class="next-name">上班期间全部完成！</div></div></div>`
+      : '';
+    return;
+  }
+  const idx = WORK_TASKS.indexOf(next);
+  const diff = next.hour - h;
+  const timeStr = diff <= 0 ? '现在' : `约 ${diff} 小时后（${next.hour}:00）`;
+  nextEl.innerHTML = `<div class="next-card">
+    <div class="next-icon">⏱</div>
+    <div>
+      <div class="next-label">接下来</div>
+      <div class="next-name">${next.name}</div>
+      <div class="next-time">${timeStr}</div>
+    </div>
+  </div>`;
+}
+
+// ===== Tab 切换 =====
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    const tabs = ['work','evening','guide'];
+    t.classList.toggle('active', tabs[i] === tab);
+  });
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  const secMap = { work: 'work', evening: 'evening', guide: 'guide' };
+  document.getElementById('section-' + tab).classList.add('active');
+}
+
+// ===== 日期 =====
+function updateDate() {
+  const d = new Date();
+  const days = ['日','一','二','三','四','五','六'];
+  document.getElementById('date-label').textContent =
+    `今天 · ${d.getMonth()+1}月${d.getDate()}日（周${days[d.getDay()]}）`;
+}
+
+// ===== 通知 =====
+let notifyEnabled = localStorage.getItem('notify_enabled') === '1';
+
+function updateNotifyUI() {
+  const dot = document.getElementById('notify-dot');
+  const label = document.getElementById('notify-label');
+  const granted = Notification.permission === 'granted';
+  if (notifyEnabled && granted) {
+    dot.classList.remove('off');
+    label.textContent = '提醒开启';
+  } else {
+    dot.classList.add('off');
+    label.textContent = '开启提醒';
+  }
+}
+
+async function requestNotify() {
+  const perm = await Notification.requestPermission();
+  if (perm === 'granted') {
+    notifyEnabled = true;
+    localStorage.setItem('notify_enabled', '1');
+    document.getElementById('perm-banner').style.display = 'none';
+    updateNotifyUI();
+    scheduleNotifications();
+    alert('✅ 通知已开启！到点会自动提醒。');
+  } else {
+    alert('未获得通知权限，请在浏览器设置中手动开启。');
+  }
+}
+
+async function toggleNotify() {
+  if (Notification.permission !== 'granted') {
+    await requestNotify();
+    return;
+  }
+  notifyEnabled = !notifyEnabled;
+  localStorage.setItem('notify_enabled', notifyEnabled ? '1' : '0');
+  updateNotifyUI();
+  if (notifyEnabled) scheduleNotifications();
+}
+
+function scheduleNotifications() {
+  if (!('serviceWorker' in navigator) || !notifyEnabled) return;
+  navigator.serviceWorker.ready.then(reg => {
+    const now = new Date();
+    const todayTasks = WORK_TASKS.map((t, i) => ({ ...t, idx: i }))
+      .filter(t => !state.work[t.idx]);
+
+    todayTasks.forEach(task => {
+      const target = new Date();
+      target.setHours(task.hour, 0, 10, 0);
+      const delay = target - now;
+      if (delay > 0 && delay < 12 * 3600 * 1000) {
+        reg.active && reg.active.postMessage({
+          type: 'SCHEDULE_NOTIFICATION',
+          title: '康复训练提醒 💪',
+          body: `现在：${task.name}`,
+          tag: `work-${task.idx}`,
+          delay
+        });
+      }
+    });
+
+    // 晚间 20:00 提醒
+    const eve = new Date();
+    eve.setHours(20, 0, 0, 0);
+    const eveDelay = eve - now;
+    if (eveDelay > 0 && state.eve.some(v => !v)) {
+      reg.active && reg.active.postMessage({
+        type: 'SCHEDULE_NOTIFICATION',
+        title: '晚间康复训练 🌙',
+        body: '该做下班后的拉伸和臀桥了',
+        tag: 'evening',
+        delay: eveDelay
+      });
+    }
+  });
+}
+
+function checkNotifyBanner() {
+  if (!('Notification' in window)) return;
+  if (Notification.permission === 'default') {
+    document.getElementById('perm-banner').style.display = 'flex';
+  }
+}
+
+// ===== Service Worker =====
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').then(() => {
+    if (notifyEnabled && Notification.permission === 'granted') {
+      scheduleNotifications();
+    }
+  });
+}
+
+// ===== 初始化 =====
+updateDate();
+render();
+setupLongPress();
+checkNotifyBanner();
+updateNotifyUI();
+
+// 每分钟刷新"接下来"提示
+setInterval(() => { renderNextWork(); }, 60000);
+</script>
+</body>
+</html>
